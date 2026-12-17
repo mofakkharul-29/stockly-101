@@ -40,7 +40,7 @@ final class ServerFailure extends Failure {
   final int? statusCode;
 
   const ServerFailure([String? customMessage, this.statusCode])
-    : super(message: 'Server error. Please try again later.');
+    : super(message: customMessage ?? 'Server error. Please try again later.');
 }
 
 final class UnknownFailure extends Failure {
