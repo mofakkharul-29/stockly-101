@@ -2,8 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:stockly_101/core/error/failure.dart';
 
 Failure mapDioException(DioException e) {
-  final Response<dynamic>? response = e.response;
-
   switch (e.type) {
     case DioExceptionType.connectionError:
       return const NetworkFailure();
@@ -14,37 +12,46 @@ Failure mapDioException(DioException e) {
     case DioExceptionType.transformTimeout:
       return const TimeoutFailure();
 
-    case DioExceptionType.cancel:
-      return const UnknownFailure('The request was intentionally cancelled.');
-
     case DioExceptionType.badResponse:
-      return _errorHelper(response);
+      return _mapBadResponser(e.response);
+
+    case DioExceptionType.cancel:
+      return const UnknownFailure('The request was cancelled.');
 
     case DioExceptionType.badCertificate:
+      return const UnknownFailure('Security certificate validation failed.');
+
     case DioExceptionType.unknown:
       return const UnknownFailure();
   }
 }
 
-Failure _errorHelper(Response<dynamic>? response) {
-  final int? statusCode = response?.statusCode;
-  final data = response?.data;
+Failure _mapBadResponser(Response<dynamic>? response) {
+  final statusCode = response?.statusCode;
+  final serverMessage = _extractMessage(response?.data);
 
   if (statusCode == 401) {
-    return UnauthorizedFailure(_extractMessage(data));
+    return const UnauthorizedFailure();
   }
   if (statusCode == 404) {
-    return NotFoundFailure(_extractMessage(data));
+    return NotFoundFailure(serverMessage);
   }
-  if (statusCode != null && statusCode >= 500 && statusCode <= 599) {
-    return const ServerFailure();
+  if (statusCode != null && statusCode >= 500) {
+    return ServerFailure(null, statusCode);
   }
-  return const UnknownFailure();
+  return ServerFailure(
+    serverMessage ??
+        'Something went wrong with your request. Please check and try again.',
+    statusCode,
+  );
 }
 
-String? _extractMessage(dynamic data) {
+String? _extractMessage(Object? data) {
   if (data is Map<String, dynamic>) {
-    return data['message'].toString();
+    final message = data['message'];
+    if (message is String && message.trim().isNotEmpty) {
+      return message;
+    }
   }
   return null;
 }
