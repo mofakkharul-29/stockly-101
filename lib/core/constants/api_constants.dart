@@ -12,5 +12,5 @@ class ApiConstants {
 
   static const Duration connectionTimeout = Duration(seconds: 15);
   static const Duration sendingTimeout = Duration(seconds: 30);
-  static const Duration receiveTimeout = Duration(seconds: 15);
+  static const Duration receiveTimeout = Duration(seconds: 30);
 }
